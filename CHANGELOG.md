@@ -87,9 +87,6 @@ See `docs/RELEASING.md` for the release steps.
   quickstart: same commands in both languages, real flags and extras, bone counts matching `examples/sample-output/`.
 
 ### Changed
-- Docs: the dated development notes (research, status, benchmark write-ups, `reports/`) moved from `docs/` to
-  `docs/notes/`, with a README there; a new `docs/README.md` says which file is for what. GUIDE, RELEASING and
-  ROADMAP stay where they were.
 - `bw status <run-id>` shows more than the list line: the report path, the files the run made (`rigged.glb`,
   `demo.mp4`, `animated.glb` …) and, for a finished rig, the `bw demo` / `bw export` / `bw motion` commands not run yet.
 - Each `bw status` line names the kind of run — `hero: rig · final ok · …`, `walk: motion · …` — so the id to give
@@ -143,6 +140,9 @@ See `docs/RELEASING.md` for the release steps.
 - `python3 examples/rig_sample.py --preset quadruped --motion` rigs the capsule dog and retargets that walk onto it
   (it used to refuse: "--motion works with the humanoid preset only"); the result is
   `examples/sample-output/capsule_dog_motion.md`, checked against a fresh run like the other samples.
+- Docs: the dated development notes (research, status, benchmark write-ups, `reports/`) moved from `docs/` to
+  `docs/notes/`, with a README there; a new `docs/README.md` says which file is for what. GUIDE, RELEASING and
+  ROADMAP stay where they were.
 
 ### Fixed
 - A `bw rig` that finished as `needs_review` went straight from `done (needs_review)` to `next: bw demo · bw export`.
