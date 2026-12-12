@@ -1,7 +1,7 @@
 """테스트용 절차적 메시. 라이선스 걱정 없는 고정 자산.
   kind="humanoid"(기본): 캡슐 몸통+머리+팔다리, A포즈, 약 1.8m.
   kind="quadruped": 네 발 짐승(개 체형), 앞이 -Y, 키 약 0.8m·길이 약 1.2m, 꼬리 포함."""
-import bpy, bmesh, math
+import bpy, math
 from _common import args, done, fresh
 A = args(); fresh()
 

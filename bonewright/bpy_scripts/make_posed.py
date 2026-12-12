@@ -10,7 +10,7 @@
 import math
 import re
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 from _common import T, args, done, fresh, import_mesh
 
 A = args(); fresh()

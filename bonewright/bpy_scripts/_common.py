@@ -32,7 +32,7 @@ IMPORT_INFO = {}   # import_mesh 가 정규화한 내용(보고서용)
 def import_mesh(path: str, facing: str = "auto", keep_armature: bool = False, quad: bool = False):
     """어떤 파일이 와도 '리깅할 메시 하나'로 만든다: 스킨된 메시는 REST 자세로 굽고 아마추어·엠프티·보조 구체를 버린다.
     조각을 합치고, cm 단위면 m 로, 좌우 중심을 x=0 으로, 앞이 +Y 면 -Y 로 돌린다. 정규화 내용은 IMPORT_INFO 에 남긴다."""
-    from mathutils import Vector, Matrix
+    from mathutils import Matrix
     M = Matrix.Identity(4)   # 정규화(크기·중심·방향)를 하나의 행렬로 모은다 — 원본 뼈대를 같은 공간으로 옮길 때 쓴다
     ext = os.path.splitext(path)[1].lower()
     before = set(bpy.data.objects)
@@ -101,7 +101,6 @@ def import_mesh(path: str, facing: str = "auto", keep_armature: bool = False, qu
     # (정점 그룹 bw_attachment, analyze 가 제외). 사슴뿔을 키에 넣으면 사족 정규화가 통째로 밀린다(Stag 59→75cm 로 확인)
     attachment_roles = {}
     if skinned and attached:
-        from mathutils import Vector as _V
         sk_pts = [m.matrix_world @ v.co for m in skinned for v in m.data.vertices]
         zs_ = [q.z for q in sk_pts]; H_ = (max(zs_) - min(zs_)) if zs_ else 1.0; R_ = 0.12 * H_
         for m in attached:
@@ -237,7 +236,6 @@ def topology(obj):
 
 
 def mesh_stats(obj):
-    from mathutils import Vector
     vs = [obj.matrix_world @ v.co for v in obj.data.vertices]
     xs, ys, zs = [v.x for v in vs], [v.y for v in vs], [v.z for v in vs]
     return {"verts": len(vs), "faces": len(obj.data.polygons),

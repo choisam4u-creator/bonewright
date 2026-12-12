@@ -9,7 +9,6 @@
   · 아니다: 해부학적 관절. 마디는 길이를 균등하게 나눈 자리이지 무릎·팔꿈치가 아니다.
     사람이나 개과 체형이면 `--preset` 경로가 훨씬 정확하다 — 그쪽이 안 될 때만 쓰는 길이다.
 """
-import bpy
 
 from _common import T, args, done, fresh, import_mesh, mesh_stats
 from _medial import classify, read_shape, resample

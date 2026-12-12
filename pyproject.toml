@@ -36,3 +36,11 @@ packages = ["bonewright"]
 # 안내 명령(`bw motion --bvh …`)이 저장소 밖 설치본에서도 실제 파일을 가리키게 샘플 BVH(손 흔들기 12KB·네 발 걷기 13KB, 절차 생성 MIT)도 함께
 "examples/wave.bvh" = "bonewright/_samples/wave.bvh"
 "examples/dog_walk.bvh" = "bonewright/_samples/dog_walk.bvh"
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["docs", "spikes"]
+
+[tool.ruff.lint]
+# Syntax errors and pyflakes only (unused imports, undefined names); CI runs `ruff check .`
+select = ["E9", "F"]

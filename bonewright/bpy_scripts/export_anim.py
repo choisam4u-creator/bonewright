@@ -5,7 +5,6 @@ export_def_bones 로 변형 본만 남기고, 컨스트레인트 결과를 프�
 검증: 내보낸 파일을 빈 장면에 다시 읽어 본 수·프레임 수를 세고, 중간 프레임의 손 위치가 원본 리그와 얼마나 다른지 cm 로 잰다.
 """
 import bpy
-from mathutils import Vector
 from _common import args, done, fresh
 
 A = args()

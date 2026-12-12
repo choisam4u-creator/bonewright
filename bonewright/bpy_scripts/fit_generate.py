@@ -1,5 +1,5 @@
 """2~3단계: 메타리그 추가 → 관절 목표(JSON)대로 주요 본 이동 → Rigify 생성 → 자동 가중치 → 통계."""
-import bpy, json, re
+import bpy, re
 from mathutils import Vector, Matrix
 from _common import args, done
 A = args()
