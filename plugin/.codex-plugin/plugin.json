@@ -1,6 +1,6 @@
 {
   "name": "bonewright",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Rig and animate Blender characters from Codex: Python drives the steps, codex exec judges, gates verify.",
   "author": {"name": "samchoi"},
   "homepage": "https://github.com/choisam4u-creator/bonewright",

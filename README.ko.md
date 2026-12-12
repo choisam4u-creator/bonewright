@@ -75,7 +75,7 @@ bw export <run-id>            # 변형 본만 남긴 GLB + 스킨, 다시 불러
 (`python3 examples/rig_sample.py --motion`: 절차 생성 손 흔들기 BVH 24프레임, 관절 19개 중 18개를 옮김),
 [네 발도](examples/sample-output/capsule_dog_motion.md)(`--preset quadruped --motion`: 절차 생성 걷기, 20개 다).
 
-상태: **v0.2(알파)**. 개발과 로컬 검증은 macOS를 기준으로 하며, 기존 CI는 Linux에서 시험을 돌린다.
+상태: **v0.3(알파)**. 개발과 로컬 검증은 macOS를 기준으로 하며, 기존 CI는 Linux에서 시험을 돌린다.
 
 ## 더 보기
 
