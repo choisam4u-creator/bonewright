@@ -5,10 +5,13 @@ All notable changes to this project. Numbers are measured against the original a
 
 ## [Unreleased]
 
-Proposed next version: **0.3.0** — no new command, but new flags (`bw --version`, `bw doctor --for-issue`) and a
-changed default (the model prompt language follows `BW_LANG`); fixes, documentation and examples otherwise. No
-benchmark number moves.
+Proposed next version: **0.3.1** — nothing yet.
 See `docs/RELEASING.md` for the release steps.
+
+## [0.3.0] - 2026-12-13
+
+No new command, but new flags (`bw --version`, `bw doctor --for-issue`) and a changed default (the model prompt
+language follows `BW_LANG`); fixes, documentation and examples otherwise. No benchmark number moves.
 
 ### Added
 - The first line of `bw rig` says how many model calls it may make (`up to 2 model call(s) (fit·judge)`, or
@@ -561,5 +564,6 @@ Summary: humanoid and quadruped Rigify presets, rejection gate, `--from-skeleton
   path. The arm chain starts inside the chest, so automatic weights give chest vertices to the arm.
 - `bpy_scripts/` is GPL-3.0-or-later; the rest is MIT.
 
-[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/choisam4u-creator/bonewright/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/choisam4u-creator/bonewright/releases/tag/v0.2.0

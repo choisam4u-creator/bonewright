@@ -100,7 +100,7 @@ did count them, and 32 assets scored a perfect 1.00x stretch by never moving.
 while making the actual deformation worse — the worst took one asset from 3.72x to 20.7x stretch. Each one was
 caught by animating, not by the gates. If you touch weights, run the motion bench.
 
-Status: **v0.2 (alpha).** Humanoid and quadruped Rigify presets. Developed on macOS with Blender 5.2 LTS and
+Status: **v0.3 (alpha).** Humanoid and quadruped Rigify presets. Developed on macOS with Blender 5.2 LTS and
 Codex CLI 0.155. **Linux runs the whole test suite in CI** on every push (ubuntu-latest, `bpy` wheel, renders
 off), but nobody has driven it interactively on a Linux desktop. **Windows is unsupported:**
 the Windows CI job is removed. `bw` looks for Blender under
