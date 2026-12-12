@@ -80,7 +80,7 @@ To check retargeting yourself without any download, see [a sample retarget resul
 (`python3 examples/rig_sample.py --motion`: a procedural 24-frame wave BVH, 18 of 19 joints mapped), and
 [the same for four legs](examples/sample-output/capsule_dog_motion.md) (`--preset quadruped --motion`: a procedural walk, 20 of 20).
 
-Status: **v0.2 (alpha)**. Development and local validation target macOS; the existing CI runs the test suite on Linux.
+Status: **v0.3 (alpha)**. Development and local validation target macOS; the existing CI runs the test suite on Linux.
 
 ## More
 
