@@ -21,7 +21,7 @@
 | 항목 | 10/4 → 10/10 | 공개 전 조치 필요? |
 |---|---|---|
 | 비밀 값·비밀 파일 | 없음 → 없음(무늬에 걸리는 것은 이 문서의 무늬 목록뿐) | 아니오 |
-| 개인 절대경로(현재 트리) | 2곳 → 같은 2곳(`docs/reports/2026-09-17-a.html:173`, `2026-09-19-a.html:32`). 27fd528 뒤 새로 든 파일 21개에는 없음 | 2절 그대로 |
+| 개인 절대경로(현재 트리) | 2곳 → 같은 2곳(`docs/notes/reports/2026-09-17-a.html:173`, `2026-09-19-a.html:32`). 27fd528 뒤 새로 든 파일 21개에는 없음 | 2절 그대로 |
 | 새 파일의 `/Users/`·`/home/` | — | 아니오: `scrub()`·`check_issue_report.py` 의 무늬와 시험의 가짜 이름(`alice`)뿐 |
 | 커밋 메일 | 개인 gmail 2개 → **9개**. 모두 GitHub 웹에서 병합한 커밋(PR #1~#9), 커밋하는 쪽은 `noreply@github.com` | **판단 필요**: 웹 병합 한 번마다 하나씩 는다. 3절 설정을 켜기 전까지 PR #10 병합도 하나를 더한다 |
 | 에셋·미디어 | 이진 파일 8개 → 같은 8개, 표기 모두 있음. 새 예시(`examples/sample-output/*.md`)는 절차 생성 메시라 외부 자산 없음 | 아니오 |
@@ -37,11 +37,11 @@
 ## 2. 개인 경로
 
 **현재 트리**
-- `docs/reports/2026-09-19-a.html:32` — 개인 절대경로를 지웠다는 설명의 예를 `/Users/<이름>/…`로 바꾼다.
-- `docs/reports/2026-09-17-a.html:173` — 홈 아래 저장소 경로를 `<저장소>`로 바꾼다.
+- `docs/notes/reports/2026-09-19-a.html:32` — 개인 절대경로를 지웠다는 설명의 예를 `/Users/<이름>/…`로 바꾼다.
+- `docs/notes/reports/2026-09-17-a.html:173` — 홈 아래 저장소 경로를 `<저장소>`로 바꾼다.
 
 **git 기록에만 있음** (d6091c2 "개인 경로를 지우고"에서 현재 트리에서는 지워짐)
-- `docs/research-20260913.html`, `docs/v0.1-status-20260913.html` — `<저장소>/`,
+- `docs/notes/research-20260913.html`, `docs/notes/v0.1-status-20260913.html` — `<저장소>/`,
   `<관련 저장소>/vendor/kimodo.cpp/` 등 전체 경로(각 12개 커밋에 남음).
 
 위험도는 낮다(사용자 이름·폴더 구조 정도, 비밀 아님). 선택지:
@@ -67,7 +67,7 @@
 | `spikes/motion_out/walk_wave.bvh` | 46 KB | kimodo.cpp + NVIDIA SOMA RP v1.1 가중치로 생성 | 표기 있음(10/6 보강) |
 
 - 원본 메시(`mannequiny.glb`, `Wolf.gltf`)는 기록 어디에도 커밋된 적이 없다(내려받기 스크립트로만 받음).
-- `walk_wave.bvh`: `ATTRIBUTION.md` 는 "이 저장소의 스파이크가 만든 것"이라고만 적었다. `docs/research-20260913.html` 의 기록대로
+- `walk_wave.bvh`: `ATTRIBUTION.md` 는 "이 저장소의 스파이크가 만든 것"이라고만 적었다. `docs/notes/research-20260913.html` 의 기록대로
   SOMA 가중치는 NVIDIA Open Model License(상업 이용 가능)이므로 문제는 없어 보이나, 생성에 쓴 모델과 그 라이선스 이름을
   `ATTRIBUTION.md` 에 한 줄 적어 두면 공개 뒤 질문을 줄인다. (SMPL-X 계열 가중치는 비상업이라 쓰지 않았는지 Mac 에서 확인.)
 - 코드 라이선스 경계: `python3 scripts/check_license_boundary.py` OK(MIT 영역 14개 파일이 bpy 미사용, `bonewright/bpy_scripts/` 는 GPL).
