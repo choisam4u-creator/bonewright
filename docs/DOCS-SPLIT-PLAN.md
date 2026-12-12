@@ -1,5 +1,9 @@
 # docs/ 정리 안: 공개 문서와 작업 노트 나누기 (2026-10-06, 클라우드)
 
+> 2026-12-13: 이 안의 1~3·5단계를 `polish/docs-notes` 브랜치에서 했다. 날짜 붙은 노트·`reports/`·`auto-improve/` 는 `docs/notes/` 로 옮겼고,
+> 내부 운영 파일(이 파일·PRE-PUBLIC-AUDIT·CLOUD-BACKLOG·CODE-OF-CONDUCT-PLAN·`test-reports/`)은 자리에 두었다. 4단계의 개인 경로 2곳은 이미 고쳐져 있었다.
+> 아래 표의 경로는 옮기기 전 기준이다.
+
 **안만 적었다. 파일은 하나도 옮기지 않았다** — 옮길지·어디로 옮길지·공개 저장소에 남길지는 샘님이 정한다.
 범위: `main` d865979 기준 `docs/` 전부.
 
