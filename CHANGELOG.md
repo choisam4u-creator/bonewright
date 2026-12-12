@@ -87,6 +87,9 @@ See `docs/RELEASING.md` for the release steps.
   quickstart: same commands in both languages, real flags and extras, bone counts matching `examples/sample-output/`.
 
 ### Changed
+- CI: actions pinned to commit SHAs (version in a comment), read-only token by default, no saved checkout
+  credentials, a time limit on every job. New CodeQL scan of the Python code and weekly Dependabot updates for the
+  action pins. Nothing in the package changes.
 - `bw status <run-id>` shows more than the list line: the report path, the files the run made (`rigged.glb`,
   `demo.mp4`, `animated.glb` …) and, for a finished rig, the `bw demo` / `bw export` / `bw motion` commands not run yet.
 - Each `bw status` line names the kind of run — `hero: rig · final ok · …`, `walk: motion · …` — so the id to give
