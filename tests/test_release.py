@@ -121,11 +121,13 @@ class WorkflowActionTests(unittest.TestCase):
 
     def test_actions_run_on_node24(self):
         text = (ROOT / ".github" / "workflows" / "test.yml").read_text(encoding="utf-8")
-        found = re.findall(r"uses:\s*([\w.-]+/[\w.-]+)@v(\d+)", text)
+        # `owner/action@v6` or a SHA pin with the version in a comment: `owner/action@<40 hex> # v6.3.0`
+        found = re.findall(r"uses:\s*([\w.-]+/[\w.-]+)@(?:[0-9a-f]{40}\s+#\s*)?v(\d+)", text)
         self.assertTrue(found, "test.yml 에서 uses: 줄을 못 찾았다")
         for name, major in found:
             if name in self.MIN_MAJOR:
                 self.assertGreaterEqual(int(major), self.MIN_MAJOR[name], f"{name}@v{major} 는 Node 20 판이다")
+        self.assertEqual(len(found), len(re.findall(r"^\s*-?\s*uses:", text, re.M)), "버전을 읽지 못한 uses: 줄이 있다")
 
     def test_workflow_is_english(self):
         """CI step names and comments are English.
