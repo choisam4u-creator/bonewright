@@ -155,7 +155,7 @@ def mock_backend(step: str, prompt: str, inputs: dict) -> dict:
         a = json.loads(inputs["analysis.json"]); L = a["landmarks"]
         if L.get("quad", {}).get("ok"):
             return _quad_fit(L, json.loads(inputs["metarig_bones.json"]))
-        sw, y = L["shoulder_halfwidth"], 0.0
+        y = 0.0
         meta0 = json.loads(inputs["metarig_bones.json"])
         # 골반: 조각으로 만든 모델이면 가운데 줄 조각 뭉치가 골반 높이를 알려 준다(로봇 1.312, 정답 1.344 — 3cm)
         _pz = ((L.get("foot_split") or {}).get("pelvis_z")) or L["hip_z"]

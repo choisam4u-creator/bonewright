@@ -1,5 +1,7 @@
 # bonewright
 
+[![tests](https://github.com/choisam4u-creator/bonewright/actions/workflows/test.yml/badge.svg)](https://github.com/choisam4u-creator/bonewright/actions/workflows/test.yml) [![CodeQL](https://github.com/choisam4u-creator/bonewright/actions/workflows/codeql.yml/badge.svg)](https://github.com/choisam4u-creator/bonewright/actions/workflows/codeql.yml) [![license: MIT + GPL-3.0 (bpy_scripts)](https://img.shields.io/badge/license-MIT%20%2B%20GPL--3.0%20(bpy__scripts)-blue)](LICENSE) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue) ![Blender 5.2 LTS](https://img.shields.io/badge/Blender-5.2%20LTS-orange)
+
 **캐릭터 메시(`.glb` / `.gltf`)를 넣으면 애니메이션할 수 있는 블렌더 리그를 돌려준다** — Rigify 컨트롤,
 모든 버텍스의 스킨 웨이트, 그리고 결과를 믿으면 안 될 때 알려 주는 통과/거부 게이트.
 파이썬이 단계를 돌리고, `codex exec`가 관절을 맞추고, 게이트가 검증한다. [English](README.md)

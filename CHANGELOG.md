@@ -5,8 +5,12 @@ All notable changes to this project. Numbers are measured against the original a
 
 ## [Unreleased]
 
-Proposed next version: **0.3.1** — nothing yet.
+Proposed next version: **0.3.1** — fixes and repository housekeeping only.
 See `docs/RELEASING.md` for the release steps.
+
+### Changed
+- CI runs `ruff check .` (syntax errors and pyflakes only) on Python 3.13; the unused imports and variables it found
+  are removed. README and README.ko show build, CodeQL, licence, Python and Blender badges.
 
 ## [0.3.0] - 2026-12-13
 

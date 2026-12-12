@@ -439,7 +439,7 @@ class WrongCommandOptionTests(unittest.TestCase):
                                (["status", "--facing", "pos-y"], "bw rig --help")):
                 with self.subTest(argv=argv):
                     en, ko = self.last_line(argv, "en", home), self.last_line(argv, "ko", home)
-                    self.assertIn(f"is an option of", en); self.assertIn(f"`{want}`", en)
+                    self.assertIn("is an option of", en); self.assertIn(f"`{want}`", en)
                     self.assertIsNone(re.search(r"[가-힣]", en)); self.assertIn("의 옵션이다", ko); self.assertIn(f"`{want}`", ko)
                     if "--help" not in want:
                         ns = cli.build_parser().parse_args(shlex.split(want)[1:])   # 그대로 붙여 넣으면 된다
@@ -782,7 +782,7 @@ class HomeFolderTests(unittest.TestCase):
 class MissingValueTests(unittest.TestCase):
     def test_option_without_value_gets_choices_or_an_example(self):
         """An option typed without its value lists its choices or a pasteable example (exit 2), and that example parses."""
-        import os, re
+        import os
         cases = ((["rig", "a.glb", "--facing"], "--facing pos-y"), (["rig", "a.glb", "--preset"], "--preset quadruped"),
                  (["rig", "a.glb", "--pin"], "--pin spine.004=0,0,1.42"), (["demo", "r1", "--size"], "--size 640"),
                  (["usage", "--days"], "--days 7"), (["rig", "a.glb", "--run-id"], "--run-id hero-v2"),

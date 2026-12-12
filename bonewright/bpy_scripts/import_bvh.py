@@ -1,5 +1,5 @@
 """motion: BVH 를 가져와 본·프레임·루트 이동을 확인하고 .blend 로 저장(토큰 0). 리타겟은 v0.2."""
-import bpy, os
+import bpy
 from _common import args, done, fresh
 A = args(); fresh()
 _fwd, _up = ("Y", "Z") if A.get("bvh_up", "y") == "z" else ("-Z", "Y")   # Blender 가 내보낸 BVH 는 Z 가 위

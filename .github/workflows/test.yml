@@ -22,6 +22,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install .
+      - name: Lint (ruff, syntax errors and pyflakes only)
+        if: matrix.python == '3.13'
+        run: pip install ruff==0.17.7 && ruff check .
       - name: Tests (Blender-dependent ones skip themselves)
         run: python -m unittest -v tests.test_mock tests.test_cli tests.test_examples tests.test_errors tests.test_release tests.test_docs tests.test_i18n
       - name: CLI imports

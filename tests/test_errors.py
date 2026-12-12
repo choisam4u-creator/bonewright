@@ -703,7 +703,6 @@ class HeadlessRenderTests(unittest.TestCase):
         self.assertIsInstance(e, blender.BlenderError)
 
     def test_cli_says_blocked_without_the_issue_line(self):
-        from bonewright import blender
         err = io.StringIO()
         def rig(root, *a, **k):
             raise pipeline.Blocked(pipeline.headless_hint("render_views", Path("nowhere")))
@@ -1123,7 +1122,6 @@ class KimodoPathTests(unittest.TestCase):
         """Without kimodo.cpp the BVH alternative is a pasteable command: the sample BVH and the given or latest rig.
 
         10/13 16회차 실측: "or use `--bvh file` instead of text" — 자리표시. 출처 없음 안내는 샘플·최근 리그를 채운다."""
-        import shlex
         from bonewright import cli
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

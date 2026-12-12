@@ -16,7 +16,7 @@ BLENDER_MODULES = {"bpy", "bmesh", "mathutils", "bpy_extras", "aud", "gpu", "bl_
 
 def problems(root: Path) -> tuple[list[str], int]:
     """(위반 줄 목록, 검사한 MIT 파일 수). 위반 줄마다 고칠 방법(→)을 붙인다."""
-    core, gpl = root / "bonewright", root / "bonewright" / "bpy_scripts"
+    gpl = root / "bonewright" / "bpy_scripts"
     bad, checked = [], 0
     # 저장소 전체(examples·scripts·tests·spikes 포함): LICENSE 는 bpy_scripts/ 말고 전부 MIT 라 적는다.
     # 10/11 까지는 bonewright/ 만 봐서 spikes/ 의 bpy 스크립트 3개를 못 잡았다(샘님 결정으로 삭제)

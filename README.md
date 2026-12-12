@@ -1,5 +1,7 @@
 # bonewright
 
+[![tests](https://github.com/choisam4u-creator/bonewright/actions/workflows/test.yml/badge.svg)](https://github.com/choisam4u-creator/bonewright/actions/workflows/test.yml) [![CodeQL](https://github.com/choisam4u-creator/bonewright/actions/workflows/codeql.yml/badge.svg)](https://github.com/choisam4u-creator/bonewright/actions/workflows/codeql.yml) [![license: MIT + GPL-3.0 (bpy_scripts)](https://img.shields.io/badge/license-MIT%20%2B%20GPL--3.0%20(bpy__scripts)-blue)](LICENSE) ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue) ![Blender 5.2 LTS](https://img.shields.io/badge/Blender-5.2%20LTS-orange)
+
 **Give it a character mesh (`.glb` / `.gltf`), get back a Blender rig you can animate** — Rigify controls,
 skin weights on every vertex, and a pass/fail gate that tells you when the result should not be trusted.
 Python drives the steps, `codex exec` fits joints, gates verify. [한국어](README.ko.md)
