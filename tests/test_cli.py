@@ -1449,6 +1449,28 @@ class ClosedPipeTests(unittest.TestCase):
                 self.assertNotIn("open an issue", err)
                 self.assertNotIn("Traceback", err)
 
+class WorkFolder(unittest.TestCase):
+    def test_a_clone_next_door_does_not_move_the_results(self):
+        """Runs started beside a clone named bonewright stay in the current folder.
+
+        README 대로 홈에 받으면 ~/bonewright 가 생긴다. 이름만 보고 그 윗폴더를 작업 폴더로 잡아, 다른 폴더에서 돌린 결과가 ~/runs 로 갔다."""
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from bonewright.config import find_root
+        with tempfile.TemporaryDirectory() as d:
+            home = Path(d).resolve(); clone = home / "bonewright"; work = home / "characters" / "hero"
+            (clone / "bonewright").mkdir(parents=True); (clone / "bonewright" / "__init__.py").touch(); (clone / "docs").mkdir(); work.mkdir(parents=True)
+            with mock.patch.dict(os.environ):
+                os.environ.pop("BW_HOME", None)
+                for cwd, want in ((work, work), (clone / "docs", clone)):
+                    with self.subTest(cwd=cwd.name), mock.patch("pathlib.Path.cwd", return_value=cwd):
+                        self.assertEqual(find_root(), want)
+                (home / "characters" / "runs").mkdir()   # 이미 runs/ 가 있는 프로젝트의 하위 폴더에서는 그 프로젝트로
+                with mock.patch("pathlib.Path.cwd", return_value=work):
+                    self.assertEqual(find_root(), home / "characters")
+
+
 if __name__ == "__main__":
     unittest.main()
 
