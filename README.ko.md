@@ -70,7 +70,9 @@ bw export <run-id>            # 변형 본만 남긴 GLB + 스킨, 다시 불러
 </tr>
 </table>
 
-`bw rig mannequiny.glb`: 버텍스 7,136개 → 본 410개(변형 본 73개), 모든 버텍스에 웨이트, 게이트 전부 통과.
+`bw rig tests/assets/quaternius_adventurer.glb --from-skeleton --no-judge`: 버텍스 5,330개 → 본 404개(변형 본 71개), 모든
+버텍스에 웨이트, 게이트 전부 통과, 토큰 0. 두 화면은 그 리그로 `bw demo`·`bw motion` 을 돌린 결과다.
+`bw rig mannequiny.glb`(모델이 뼈 위치를 맞춤): 버텍스 7,136개 → 본 410개(변형 본 73개), 게이트 전부 통과.
 벤치마크에서 **66개 중 63개**가 게이트를 전부 통과했고, 걸을 수 있는 29개 중 **25개**가 걷기 리타깃을
 깨끗하게 받았다(`python3 scripts/bench_score.py`).
 리타깃을 내려받는 것 없이 직접 확인하려면 [리타깃 결과 예시](examples/sample-output/capsule_doll_motion.md)를 본다
@@ -90,4 +92,4 @@ bw export <run-id>            # 변형 본만 남긴 GLB + 스킨, 다시 불러
 
 **MIT, 단 `bonewright/bpy_scripts/`는 GPL-3.0-or-later**(`import bpy`하는 코드는 Blender의 파생 저작물이다.
 `scripts/check_license_boundary.py`가 CI에서 경계를 강제한다). `docs/media/`의 렌더 이미지는 다른 사람의
-메시(CC BY 4.0, CC0)에서 나왔다 — [docs/media/ATTRIBUTION.md](docs/media/ATTRIBUTION.md) 참고.
+메시(CC0)에서 나왔다 — [docs/media/ATTRIBUTION.md](docs/media/ATTRIBUTION.md) 참고.

@@ -75,7 +75,9 @@ Flags still win over the file. Keys and defaults: [guide → Settings](docs/GUID
 </tr>
 </table>
 
-`bw rig mannequiny.glb`: 7,136 verts → 410 bones (73 deform), every vertex weighted, all gates green.
+`bw rig tests/assets/quaternius_adventurer.glb --from-skeleton --no-judge`: 5,330 verts → 404 bones (71 deform), every
+vertex weighted, all gates green, 0 tokens. Both clips are real output of `bw demo` and `bw motion` on that rig.
+`bw rig mannequiny.glb` (a model call fits the bones): 7,136 verts → 410 bones (73 deform), all gates green.
 On the benchmark, **63 / 66** assets rig with every gate green and **25 / 29** of the ones that can walk
 retarget a walk cleanly (`python3 scripts/bench_score.py`).
 To check retargeting yourself without any download, see [a sample retarget result](examples/sample-output/capsule_doll_motion.md)
@@ -95,5 +97,5 @@ Status: **v0.3 (alpha)**. Development and local validation target macOS; the exi
 
 **MIT, except `bonewright/bpy_scripts/`, which is GPL-3.0-or-later** (code that `import bpy` is a derivative
 work of Blender; `scripts/check_license_boundary.py` enforces the split in CI). Rendered images in
-`docs/media/` come from other people's meshes (CC BY 4.0 and CC0) — see
+`docs/media/` come from other people's meshes (CC0) — see
 [docs/media/ATTRIBUTION.md](docs/media/ATTRIBUTION.md). Details in the [guide](docs/GUIDE.md#license).
