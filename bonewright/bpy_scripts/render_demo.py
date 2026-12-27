@@ -1,23 +1,13 @@
 """데모 영상(토큰 0): 생성된 리그의 IK 컨트롤을 움직여(두 손 앞으로 → 왼발 뒤로 들기·몸통 비틀기 → 제자리) 메시 변형을 보여주고, 마지막 1초는 턴테이블."""
 import bpy, os, math, glob
 from mathutils import Vector
-from _common import args, done
+from _common import args, done, own_look, stage
 A = args(); bpy.ops.wm.open_mainfile(filepath=A["blend"])
 rig = [o for o in bpy.data.objects if o.type == "ARMATURE" and not o.name.startswith("meta")][0]
 obj = bpy.data.objects["character"]
 for o in bpy.data.objects:
     if o.name.startswith("metarig"): o.hide_render = True; o.hide_viewport = True
-red = bpy.data.materials.new("bw_bone"); red.diffuse_color = (1, 0.1, 0.1, 1)
-grey = bpy.data.materials.new("bw_mesh"); grey.diffuse_color = (0.75, 0.75, 0.75, 1)
-obj.data.materials.clear(); obj.data.materials.append(grey)
-# 본 기둥: 변형 본을 Copy Transforms 로 따라다닌다(포즈가 바뀌어도 같이 움직인다)
-n = 0
-for b in rig.pose.bones:
-    ln = b.bone.length
-    if not b.bone.use_deform or ln < 0.01: continue
-    bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=ln, location=(0, ln / 2, 0), rotation=(math.pi / 2, 0, 0), vertices=8)
-    c = bpy.context.active_object; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); c.data.materials.append(red)
-    con = c.constraints.new("COPY_TRANSFORMS"); con.target = rig; con.subtarget = b.name; n += 1
+n = 0   # 예전에는 변형 본을 빨간 기둥으로 넣었지만 불투명한 몸 안이라 손목·발끝에 점으로만 보였다. 뼈는 view_*.png 가 보여 준다
 H = A["height"]; k = H / 1.8
 frames = int(A.get("frames", 96)); q = frames // 4
 sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = frames; sc.render.fps = 24
@@ -68,13 +58,12 @@ rig.rotation_mode = "XYZ"; rig.rotation_euler = (0, 0, 0); rig.keyframe_insert("
 rig.rotation_euler = (0, 0, math.tau); rig.keyframe_insert("rotation_euler", frame=frames)
 pref.keyframe_new_interpolation_type = old_interp
 mn, mx = Vector(A["stats"]["min"]), Vector(A["stats"]["max"]); center = (mn + mx) / 2
-bpy.ops.object.light_add(type="SUN", location=(3, -3, 5))
-dist = H * 1.6; loc = Vector((center.x + 0.75 * dist, center.y - 0.9 * dist, center.z + 0.25 * dist))
+dist = H * 6; loc = Vector((center.x + 0.75 * dist, center.y - 0.9 * dist, center.z + 0.25 * dist))
 bpy.ops.object.camera_add(location=loc); cam = bpy.context.active_object
 cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = (center - loc).to_track_quat("-Z", "Y")
-cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 1.35; sc.camera = cam
+cam.data.clip_end = H * 100; cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 1.35; sc.camera = cam
 sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = sc.render.resolution_y = int(A.get("size", 640))
-sc.display.shading.color_type = "MATERIAL"; sc.display.shading.light = "STUDIO"
+stage(mn.z, H, follow=(rig, "torso") if "torso" in pb else None); own_look(obj)
 # macOS 배포판 Blender 5.2 에는 FFMPEG 출력이 없다 → PNG 연속 이미지로 내고 파이프라인이 ffmpeg 로 합친다
 fdir = os.path.join(A["out_dir"], "demo_frames"); os.makedirs(fdir, exist_ok=True)
 for f in glob.glob(os.path.join(fdir, "f_*.png")): os.remove(f)

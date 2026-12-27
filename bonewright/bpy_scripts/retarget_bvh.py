@@ -15,7 +15,7 @@ M 은 팔다리 본에만 넣는 보정: BVH 쉬는 본 방향 → 우리 쉬는
 import os
 import bpy
 from mathutils import Matrix, Vector
-from _common import args, done
+from _common import args, done, own_look, stage
 
 A = args()
 bpy.ops.wm.open_mainfile(filepath=A["blend"])
@@ -388,14 +388,14 @@ if A.get("render_frames"):
     sc.frame_set(f0); bpy.context.view_layer.update()
     center = (Wt @ torso.matrix).translation.copy() if torso is not None else Vector((0, 0, H / 2))
     center.z = H / 2
-    bpy.ops.object.light_add(type="SUN", location=(3, -3, 5))
-    dist = H * 2.0; loc = Vector((center.x + 0.75 * dist, center.y - 0.9 * dist, center.z + 0.25 * dist))
+    dist = H * 8; loc = Vector((center.x + 0.75 * dist, center.y - 0.9 * dist, center.z + 0.25 * dist))
     bpy.ops.object.camera_add(location=loc); cam = bpy.context.active_object
     cam.rotation_mode = "QUATERNION"; cam.rotation_quaternion = (center - loc).to_track_quat("-Z", "Y")
-    cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 2.2; sc.camera = cam
+    cam.data.clip_end = H * 100; cam.data.type = "ORTHO"; cam.data.ortho_scale = H * 2.2; sc.camera = cam
     center.x += 0.45 * H; loc.x += 0.45 * H; cam.location = loc
     sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = sc.render.resolution_y = int(A.get("size", 512))
-    sc.display.shading.color_type = "MATERIAL"; sc.display.shading.light = "STUDIO"
+    stage(0.0, H, follow=(rig, torso.name) if torso is not None else None)
+    if mesh is not None: own_look(mesh)
     sc.render.image_settings.file_format = "PNG"
     for f in A["render_frames"]:
         sc.frame_set(int(f)); bpy.context.view_layer.update()
