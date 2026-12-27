@@ -5,8 +5,13 @@ All notable changes to this project. Numbers are measured against the original a
 
 ## [Unreleased]
 
-Proposed next version: **0.3.1** — fixes and repository housekeeping only.
+Proposed next version: **0.3.2** — nothing yet.
 See `docs/RELEASING.md` for the release steps.
+
+## [0.3.1] - 2026-12-27
+
+Fixes, new pictures and repository housekeeping. No new command or flag, and no benchmark number moves.
+0.3.0 was never tagged, so this is the first release since 0.2.0 and brings everything listed under 0.3.0 too.
 
 ### Fixed
 - `bw demo` and the pictures from `bw rig` / `bw motion` are readable: a light background, a floor with a soft contact
@@ -586,6 +591,7 @@ Summary: humanoid and quadruped Rigify presets, rejection gate, `--from-skeleton
   path. The arm chain starts inside the chest, so automatic weights give chest vertices to the arm.
 - `bpy_scripts/` is GPL-3.0-or-later; the rest is MIT.
 
-[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/choisam4u-creator/bonewright/compare/v0.2.0...v0.3.0
+[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/choisam4u-creator/bonewright/compare/4aecff11bae5c43afe631d43f8515f1db8f21187...v0.3.1
+[0.3.0]: https://github.com/choisam4u-creator/bonewright/compare/v0.2.0...4aecff11bae5c43afe631d43f8515f1db8f21187
 [0.2.0]: https://github.com/choisam4u-creator/bonewright/releases/tag/v0.2.0
