@@ -26,29 +26,26 @@ Rig and animate Blender characters with Codex. **Python drives the steps, `codex
 <td><img src="media/walk-retarget.gif" width="320" alt="The same character walking, retargeted from a BVH clip"></td>
 </tr>
 <tr>
-<td><code>bw rig mannequiny.glb</code> → <code>bw demo &lt;run&gt;</code><br>
-7,136 verts · 410 bones (73 deform) · every vertex weighted, no nearest-bone fallback ·
-left/right weight difference 0.0002 · all gates green · Codex's own visual check: 0.86 confidence,
-one flagged issue (finger bones grazing the silhouette)</td>
-<td><code>bw motion --bvh walk.bvh --rig &lt;run&gt;</code><br>
+<td><code>bw rig tests/assets/quaternius_adventurer.glb --from-skeleton --no-judge</code> → <code>bw demo &lt;run&gt;</code><br>
+5,330 verts · 404 bones (71 deform) · every vertex weighted, no nearest-bone fallback ·
+left/right weight difference 0.0006 · all gates green · no model call, 0 tokens</td>
+<td><code>bw motion --bvh spikes/motion_out/walk_wave.bvh --rig &lt;run&gt;</code><br>
 18 of 30 source bones mapped (the unmapped 12 are spine sub-joints, jaw, eyes, finger tips and toe bases) ·
-hands and feet land 9.91 cm from the source over all 60 frames · no frame puts a foot below the floor —
-though they hover 6.4 cm higher than the source's do.<br>
-<em>Read the direction error carefully.</em> The headline 5.08° is a mean over 12 bones of which six — both
+hands and feet land 11.69 cm from the source over all 60 frames (feet 4 cm, hands 20 cm, because the proportions differ) ·
+the lowest toe is up to 2.1 cm below the floor, in 26 of the 60 frames.<br>
+<em>Read the direction error carefully.</em> The headline 2.76° is a mean over 12 bones of which six — both
 arms — are exactly 0.00°, because arms are copied FK straight across. The error is all in the legs, which
-use IK to absorb the proportion difference: thighs 11°, <strong>knees 19° (worst 31°)</strong>.<br>
+use IK to absorb the proportion difference: thighs 6°, <strong>knees 10° (worst 15°)</strong>.<br>
 <em>And the stretch figure is sampled.</em> Deformation is measured at 4 frames (1/20/40/60), not all 60:
-the worst ratio is 5.17x at frame 60 (15 edges over 2x there), and the most edges over 2x is 20 at frame 40
-(3.75x there). Out of 20,858 edges. The two numbers are from different frames.</td>
+the worst ratio is 6.77x, and at most 63 of 15,430 edges are over 2x in one frame.</td>
 </tr>
 </table>
 
-Nothing here is a mock-up: both clips are the actual output of the commands under them, on the
-`real2` / `walkviz` runs in this repository's history. The rig step was a real `codex exec` call
-(86,274 tokens in, 1,518 out, 2 calls); everything else costs zero tokens. The walk clip fades
-through white at the seam — the source BVH is a walk *with a wave*, which is not a cyclic clip, so
-there is no frame pair that matches (the closest is 18.7° of average bone rotation apart, against
-5.9° between neighbouring frames). A fade is honest about that; a crossfade would just ghost.
+Nothing here is a mock-up: both clips are the actual output of the commands under them, on the character in this
+repository, with Blender 5.2.6 LTS. Both cost zero tokens. The walk clip jumps once per loop — the source BVH is a
+walk *with a wave*, which is not a cyclic clip, so there is no frame pair that matches (the closest is 18.7° of
+average bone rotation apart, against 5.9° between neighbouring frames). A cut is honest about that; a crossfade would
+just ghost.
 
 ### Quadrupeds
 
@@ -74,12 +71,9 @@ it is the far end of the spine chain, three deform bones (`DEF-spine`, `.001`, `
 Three segments bend; they do not whip.
 
 
-**Meshes are other people's work.** The human is *Mannequiny*, © 2020 GDQuest and contributors,
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), via
-[godotengine/godot-demo-projects](https://github.com/godotengine/godot-demo-projects/blob/master/3d/ragdoll_physics/characters/mannequiny.LICENSE.md);
-those images are adaptations, since bonewright replaced the skeleton and the skin weights. The wolf is
-from Quaternius, *Ultimate Animated Animals*, **CC0**. Neither mesh file is committed here — only the
-renders. Full record: [docs/media/ATTRIBUTION.md](media/ATTRIBUTION.md).
+**Meshes are other people's work.** The human is Quaternius' *Adventurer* and the wolf is from Quaternius, *Ultimate
+Animated Animals*, both **CC0**. The adventurer is in this repository (`tests/assets/`), the wolf is not.
+Full record: [docs/media/ATTRIBUTION.md](media/ATTRIBUTION.md).
 
 ## Where it stands
 
@@ -144,11 +138,9 @@ This is a reading of a published position, not legal advice.
 Benchmark assets are **not** in this repository. `scripts/fetch_bench_assets.py` downloads CC0 / CC-BY models
 from their original hosts; each one's source and license is recorded in the ledger the script writes.
 
-`docs/media/` is different, and mixed. The human renders (`rig-views.png`, `rig-ik.gif`,
-`walk-retarget.gif`) are adaptations of a **CC BY 4.0** mesh (*Mannequiny*, © 2020 GDQuest and contributors),
-so those images are CC BY 4.0. The wolf renders (`quad-views.png`, `quad-demo.gif`) come from a **CC0** mesh
-and carry no such condition. Both are recorded in
-[`docs/media/ATTRIBUTION.md`](media/ATTRIBUTION.md). Neither mesh file is committed — only the renders.
+`docs/media/` is different: renders of other people's **CC0** meshes, both by Quaternius (the human is the
+`tests/assets/` *Adventurer*, the wolf is downloaded). Sources and how each file was made:
+[`docs/media/ATTRIBUTION.md`](media/ATTRIBUTION.md).
 
 ## What it does well, and what it does not
 

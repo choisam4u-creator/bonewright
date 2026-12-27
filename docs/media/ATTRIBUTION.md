@@ -5,19 +5,12 @@ underneath is someone else's work and carries its own licence, so this file reco
 
 ## The human character mesh
 
-**Mannequiny** — © 2020 GDQuest and contributors (<https://www.gdquest.com/>),
-licensed **CC BY 4.0 International** (<https://creativecommons.org/licenses/by/4.0/>).
+**Adventurer**, from Quaternius — **CC0 1.0 Universal (Public Domain Dedication)**. It is in this repository as
+[`tests/assets/quaternius_adventurer.glb`](../../tests/assets/README.md), where its source is recorded.
 
-Obtained from
-[`godotengine/godot-demo-projects` → `3d/ragdoll_physics/characters/mannequiny.glb`](https://github.com/godotengine/godot-demo-projects/blob/master/3d/ragdoll_physics/characters/mannequiny.LICENSE.md),
-whose licence file states the copyright and licence above.
-
-**Changes made** (CC BY 4.0 asks that adaptations say what changed): the original skeleton and skin
-weights were discarded; bonewright built a Rigify rig from the mesh and computed new weights, then
-posed it and rendered it with Blender's Workbench engine. The mesh geometry itself is unchanged.
-
-The `.glb` file is **not** committed to this repository — only renders of it.
-
+CC0 asks for nothing, but the credit is owed anyway: LowPoly Models by **@Quaternius**. bonewright built a Rigify rig
+on it from the joints of its own skeleton, computed new weights, then posed it and rendered it with Blender's Workbench
+engine. The mesh geometry and its colours are unchanged.
 
 ## The quadruped mesh
 
@@ -25,8 +18,8 @@ The `.glb` file is **not** committed to this repository — only renders of it.
 **CC0 1.0 Universal (Public Domain Dedication)** — the pack page states "License CC0" outright:
 <https://quaternius.com/packs/ultimateanimatedanimals.html> (checked 2026-09-20).
 
-CC0 asks for nothing, but the credit is owed anyway: LowPoly Models by **@Quaternius**.
-The `.gltf` is not committed either — `scripts/fetch_bench_assets.py --only quadruped` downloads it
+CC0 again; same author, same credit.
+The `.gltf` is not committed — `scripts/fetch_bench_assets.py --only quadruped` downloads it
 from the original host.
 
 ## The motion
@@ -45,27 +38,24 @@ own text-to-motion spike, not taken from a motion-capture library.
 
 | File | What it is | How it was made |
 |---|---|---|
-| `rig-views.png` | Front / side / three-quarter stills of the finished rig seen through the mesh | `bw rig` run `real2` → `view_front/side/iso.png`, cropped and joined with ffmpeg |
-| `rig-ik.gif` | The rig moved by its own IK controls, then a turntable | `bw demo real2 --size 420 --frames 48` → PNG frames → ffmpeg, 16 fps |
-| `walk-retarget.gif` | A BVH walk retargeted onto that same rig | `bw motion --bvh spikes/motion_out/walk_wave.bvh --rig real2` → frames 3–55 → ffmpeg, 20 fps, faded through white at both ends |
+| `rig-views.png` | Front / side / three-quarter stills of the finished rig seen through the mesh | `bw rig tests/assets/quaternius_adventurer.glb --from-skeleton --no-judge --id adv2` → `view_front/side/iso.png`, cropped and joined with ffmpeg |
+| `rig-ik.gif` | The rig moved by its own IK controls, then a turntable | `bw demo adv2 --size 640` → PNG frames → ffmpeg, 360 px, 24 → 16 fps |
+| `walk-retarget.gif` | A BVH walk retargeted onto that same rig | `bw motion --bvh spikes/motion_out/walk_wave.bvh --rig adv2` → every frame of `retargeted.blend` rendered on the same floor as `bw motion`'s own pictures → frames 3–55 → ffmpeg, every second frame, 15 fps |
 | `quad-views.png` | The same three stills for a quadruped rig | `bw rig Wolf.gltf --preset quadruped` run `wolfviz`, cropped and joined with ffmpeg |
 | `quad-demo.gif` | The rigged wolf trotting, then a turntable | `bw demo wolfviz --size 420 --frames 48` → ffmpeg, 16 fps |
 
-The `rig` step in run `real2` was a real `codex exec` call (86,274 tokens in, 1,518 out, 2 calls).
-The demo, motion and export steps cost zero model tokens. The wolf run (`wolfviz`) used
-`BW_BACKEND=mock --no-judge`, so **no model was called at all** for the quadruped images.
+The human rig came from the file's own skeleton (`--from-skeleton`), so **no model was called at all**: 0 tokens,
+made with Blender 5.2.6 LTS. The wolf run
+(`wolfviz`) used `BW_BACKEND=mock --no-judge`, so no model was called there either.
 
-### Why the walk clip fades through white
+### Why the walk clip jumps once per loop
 
 `walk_wave.bvh` is a walk *with a wave*, which is not a cyclic clip: the arms never come back to
 where they started. Searching all frame pairs at least 24 frames apart, the best seam is frames 3–55
 at **18.7°** of average bone rotation, against **5.9°** between two neighbouring frames — about three
-frames' worth of jump. A crossfade over that gap double-exposes the figure. Fading through white at
-both ends loops cleanly and does not pretend the clip is something it is not.
+frames' worth of jump. A crossfade over that gap double-exposes the figure, so the clip simply cuts back.
 
 ## Licence of the media itself
 
-`rig-views.png`, `rig-ik.gif` and `walk-retarget.gif` are adaptations of a CC BY 4.0 work, so they
-are distributed under **CC BY 4.0** with the attribution above. `quad-views.png` and `quad-demo.gif`
-come from a CC0 mesh and carry no such condition. The rest of the repository is MIT
+All five files come from CC0 meshes and carry no condition of their own. The rest of the repository is MIT
 (except `bonewright/bpy_scripts/`, which is GPL-3.0-or-later) — see [`LICENSE`](../../LICENSE).

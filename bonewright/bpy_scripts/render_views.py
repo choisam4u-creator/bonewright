@@ -1,7 +1,7 @@
 """4단계 렌더(토큰 0): 변형 본을 빨간 기둥으로, 메시는 회색으로. 정면·측면·대각 3장. 판정용."""
 import bpy, os, math
 from mathutils import Vector
-from _common import args, done
+from _common import args, done, stage
 A = args(); bpy.ops.wm.open_mainfile(filepath=A["blend"])
 rig = [o for o in bpy.data.objects if o.type == "ARMATURE" and not o.name.startswith("meta")][0]
 obj = bpy.data.objects["character"]
@@ -28,9 +28,8 @@ mn, mx = Vector(A["stats"]["min"]), Vector(A["stats"]["max"]); center = (mn + mx
 # 키로 맞추면 측면에서 머리와 꼬리가 잘려 나간다(늑대: 키 2.68 · 길이 4.6). 잘린 그림으로는
 # 판정 모델이 비율을 볼 수 없다. 사람형은 키가 가장 길어서 지금까지와 같게 나온다
 span = max(mx.x - mn.x, mx.y - mn.y, H) or H
-bpy.ops.object.light_add(type="SUN", location=(3, -3, 5))
 sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"; sc.render.resolution_x = sc.render.resolution_y = A.get("size", 512)
-sc.display.shading.color_type = "MATERIAL"; sc.display.shading.light = "STUDIO"
+sc.display.shading.color_type = "MATERIAL"; stage(mn.z, span, floor=False)
 # 엑스레이(반투명): 안쪽 본도 흐리게 보여야 비율을 판정할 수 있다. 실루엣 밖 본은 진한 빨강으로 구분된다
 sc.display.shading.show_xray = True; sc.display.shading.xray_alpha = float(A.get("xray_alpha", 0.45))
 outs = []

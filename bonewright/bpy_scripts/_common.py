@@ -22,6 +22,49 @@ def done(result: dict, path: str):
     print("BW_RESULT " + path)
 
 
+FLOOR = 1.9   # 스튜디오 조명이 바닥을 어둡게 눌러서 1 보다 밝게 줘야 배경과 이어져 보인다(렌더로 맞춘 값)
+
+
+def stage(z: float, size: float, floor: bool = True, follow=None):
+    """그림용 무대(워크벤치): 밝은 배경, 바닥, 발밑 그림자, 매끈한 가장자리. follow=(리그, 본 이름)이면 그림자가 그 본을 따라간다.
+    저장된 .blend 에는 월드가 없어 배경이 투명으로 나왔고, 영상·GIF 로 합치면 까만 배경에 톱니 같은 윤곽만 남았다."""
+    sc = bpy.context.scene
+    w = bpy.data.worlds.get("bw_stage") or bpy.data.worlds.new("bw_stage")
+    w.color = (0.86, 0.87, 0.89); sc.world = w
+    sc.view_settings.view_transform = "Standard"   # AgX 는 워크벤치 색을 탁하게 누른다
+    sc.render.film_transparent = False
+    sc.display.render_aa = "16"
+    sh = sc.display.shading
+    sh.light = "STUDIO"
+    if not floor: return   # 반투명(엑스레이) 그림은 배경만: 바닥이 있으면 발끝 뼈가 묻힌다
+    sh.show_cavity = True; sh.cavity_type = "WORLD"
+
+    def flat(name, color):
+        m = bpy.data.materials.new(name); m.diffuse_color = color; bpy.context.active_object.data.materials.append(m)
+    bpy.ops.mesh.primitive_plane_add(size=size * 60, location=(0, 0, z)); flat("bw_floor", (FLOOR, FLOOR, FLOOR, 1))
+    # 워크벤치 그림자는 구멍 난 메시(배낭·옷이 겹친 게임 캐릭터)에서 허공에 띠를 긋는다. 겹친 원판으로 발밑만 어둡게 한다
+    for i in range(6):
+        bpy.ops.mesh.primitive_circle_add(vertices=48, radius=size * (0.10 + 0.035 * i), fill_type="NGON", location=(0, 0, z + size * 0.0004 * (i + 1)))
+        flat(f"bw_shadow{i}", (0.05, 0.05, 0.07, 0.10))
+        if follow:
+            c = bpy.context.active_object.constraints.new("COPY_LOCATION"); c.target, c.subtarget = follow; c.use_z = False
+
+
+def own_look(obj):
+    """캐릭터를 원래 색으로 보이게 하고 워크벤치 색 모드를 고른다. 텍스처가 있으면 텍스처, 없으면 재질 색(없는 메시는 회색)."""
+    textured = False
+    for m in obj.data.materials:
+        for n in (m.node_tree.nodes if m and m.node_tree else ()):
+            if n.type == "TEX_IMAGE" and n.image:
+                textured = True
+                if any(l.to_socket.name == "Base Color" for l in n.outputs["Color"].links):
+                    m.node_tree.nodes.active = n   # 워크벤치는 활성 이미지 노드를 그린다(노멀맵이 활성이면 보라색이 된다)
+    if not any(obj.data.materials):
+        grey = bpy.data.materials.new("bw_mesh"); grey.diffuse_color = (0.75, 0.75, 0.75, 1)
+        obj.data.materials.clear(); obj.data.materials.append(grey)
+    bpy.context.scene.display.shading.color_type = "TEXTURE" if textured else "MATERIAL"
+
+
 def fresh():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 

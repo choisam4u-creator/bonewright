@@ -8,6 +8,18 @@ All notable changes to this project. Numbers are measured against the original a
 Proposed next version: **0.3.1** — fixes and repository housekeeping only.
 See `docs/RELEASING.md` for the release steps.
 
+### Fixed
+- `bw demo` and the pictures from `bw rig` / `bw motion` are readable: a light background, a floor with a soft contact
+  shadow, smooth edges, and the character in its own colours or textures. The `.blend` had no world, so the background was
+  transparent and the mp4/GIF came out as a grey figure with ragged edges on black.
+- Results no longer land in your home folder when you run `bw` next to a clone. A folder merely named `bonewright` in a
+  parent directory (such as `~/bonewright`) made that parent the work folder, so runs started in `~/characters` went to
+  `~/runs`; now only the repository itself or an existing `runs/` counts.
+
+### Documentation
+- The README and guide pictures are new renders of the CC0 Adventurer that ships in `tests/assets/`, so anyone can make
+  them again with the two commands beside them (0 tokens). The old ones showed a dark grey figure on transparency.
+
 ### Changed
 - CI runs `ruff check .` (syntax errors and pyflakes only) on Python 3.13; the unused imports and variables it found
   are removed. README and README.ko show build, CodeQL, licence, Python and Blender badges.

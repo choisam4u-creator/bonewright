@@ -188,6 +188,8 @@ def find_root() -> Path:
         return Path(env)
     here = Path.cwd()
     for p in [here, *here.parents]:
-        if (p / "bonewright").is_dir() or (p / "runs").is_dir():
+        # 저장소 안이면 그 뿌리(패키지 폴더가 있는 곳). 이름만 보면 ~/bonewright 로 받아 둔 사람은 ~/characters 에서 돌려도
+        # 결과가 홈 폴더(~/runs)에 쌓였다 — 받아 둔 저장소 폴더와 패키지 폴더의 이름이 같다
+        if (p / "bonewright" / "__init__.py").is_file() or (p / "runs").is_dir():
             return p
     return here
