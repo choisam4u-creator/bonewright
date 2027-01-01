@@ -246,4 +246,7 @@ def bvh_lying(path: str) -> bool:
     if not (paws and feet):
         return False
     tall = max(p[ax] for p in pos.values()) - min(p[ax] for p in pos.values())
-    return tall > 0 and min(paws) - min(feet) < 0.25 * tall
+    # 네 발 짐승은 다리가 골반에서 **아래로** 매달린다. 팔을 벌리고 선 사람을 앞 축으로 보면 골반·손·발이 모두 같은 높이라
+    # 위 조건을 다 통과한다: CMU 모캡(목이 손목보다 겨우 0.2 높은 T 자세)은 위 축이 z 로 뽑혀 사람 걷기·검술이 전부 네 발로 읽혔다
+    hang = pos[next(iter(pos))][ax] - min(feet)
+    return tall > 0 and min(paws) - min(feet) < 0.25 * tall and hang > 0.25 * tall

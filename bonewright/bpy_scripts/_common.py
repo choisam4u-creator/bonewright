@@ -133,7 +133,36 @@ def import_mesh(path: str, facing: str = "auto", keep_armature: bool = False, qu
                 tot += g.weight
                 if any(w in nm for w in HAND_WORDS):
                     hand += g.weight
-        return tot > 0 and hand / tot >= 0.9
+        return tot > 0 and hand / tot >= 0.9 and not _is_hand(m)
+    def _hand_bone(n):
+        return any(w in n.lower() for w in HAND_WORDS[:9])
+    def _hand_use(m):
+        """손·손가락 본마다 그 본이 가장 세게 잡은 정점 수와, 그 정점에서 가장 가까운 손 관절까지의 거리"""
+        arm_ = next((md.object for md in m.modifiers if md.type == "ARMATURE" and md.object), None)
+        gi = {g.index: g.name for g in m.vertex_groups}; use = {}; far = []
+        if arm_ is None: return use, far, 0.0
+        joints = [arm_.matrix_world @ b.head_local for b in arm_.data.bones if _hand_bone(b.name)]
+        ends = [arm_.matrix_world @ b.head_local for b in arm_.data.bones]
+        size = max((max(p[i] for p in ends) - min(p[i] for p in ends)) for i in range(3)) if ends else 0.0
+        for v in m.data.vertices:
+            if not v.groups: continue
+            n = gi.get(max(v.groups, key=lambda g: g.weight).group, "")
+            if _hand_bone(n):
+                use[n] = use.get(n, 0) + 1
+                p = m.matrix_world @ v.co
+                far.append(min((p - j).length for j in joints) if joints else 1e9)
+        return use, far, size
+    def _is_hand(m):
+        """가중치가 손에 몰렸어도 **손 자체**(살과 따로인 손, 장갑)면 소품이 아니다. 소품으로 세면 손이 몸에서 빠지고
+        한 본에 통째로 묶여 손가락이 안 움직인다. 손은 모든 정점이 손 관절 가까이에 있고, 칼·삼지창은 멀리 뻗는다.
+        가까이 있는 작은 소품(컵)은 손가락 셋 이상이 나눠 잡지도 않고, 몸에 이미 손이 있다는 점으로 가른다."""
+        use, far, size = _hand_use(m)
+        if not far or size <= 0: return False
+        far.sort()
+        if far[int(len(far) * 0.99)] > 0.12 * size: return False
+        if sum(1 for c in use.values() if c >= 3) >= 3: return True
+        others = [o for o in skinned if o is not m]
+        return not any(sum(c for n, c in _hand_use(o)[0].items() if n in use) >= 12 for o in others)
     props = [m for m in skinned if len(skinned) > 1 and _skinned_prop(m)] if len(skinned) > 1 else []
     if props and len(props) == len(skinned):      # 전부 소품일 리 없다 — 가장 큰 것은 몸으로 둔다
         props.remove(max(props, key=lambda m: len(m.data.vertices)))

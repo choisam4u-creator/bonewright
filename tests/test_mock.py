@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bonewright import bench, blender, gates, pipeline  # noqa: E402
 from tests._marks import requires_blender  # noqa: E402
+from tests._variants import variant  # noqa: E402
 
 
 @requires_blender
@@ -86,6 +87,33 @@ class RigMockTests(unittest.TestCase):
         self.assertIn("re-import check", rep); self.assertIn("'DEF-hand.L': 0.0", rep, rep)
         self.assertNotIn(str((self.tmp / "runs/m3").resolve()), rep)
         self.assertRegex(rep, r"- versions: bonewright \S+ · Blender \d")
+
+    def crouch(self, path):
+        """무릎을 바깥으로 벌리고 웅크린 채 시작해 반쯤 일어나는 24프레임. 첫 프레임 자세와 무릎 방향이 결과를 흔드는지 본다."""
+        import math
+        from examples.rig_sample import WAVE_JOINTS, write_bvh
+
+        def frame(f):
+            bend = 50 - 30 * f / 23   # 허벅지 50° → 20°
+            rot = {"LeftArm": (-70, 0, 0), "RightArm": (70, 0, 0)}
+            for side, out in (("Left", 30), ("Right", -30)):
+                rot[side + "UpLeg"] = (0, 0, out); rot[side + "Leg"] = (0, 0, 0)
+                rot[side + "UpLeg"] = (out * 0.5, -bend, out); rot[side + "Leg"] = (0, 2 * bend, 0); rot[side + "Foot"] = (0, -bend, 0)
+            return (0.0, 0.05 + 0.84 * math.cos(math.radians(bend)), 0.0), rot
+        return write_bvh(path, WAVE_JOINTS, 24, frame)
+
+    def test_legs_follow_a_clip_that_starts_crouched(self):
+        """Knees point where the clip's knees point, and the body sits at the clip's height.
+
+        첫 프레임 엉덩이 높이로 비율을 잡던 때(0.3.1)는 웅크리고 시작하는 클립에서 다리를 쭉 펴고 섰고, 무릎이 보는 쪽은
+        아예 안 옮겼다. CMU 검술(02_08) → mannequiny 허벅지 18.5° → 3.4°, 정강이 18° → 6°."""
+        pipeline.rig(self.tmp, str(self.mesh), "humanoid", run_id="c1", quiet=True, no_judge=True)
+        pipeline.motion(self.tmp, bvh=str(self.crouch(self.tmp / "crouch.bvh")), run_id="c2", quiet=True, rig_run="c1")
+        rt = json.loads((self.tmp / "runs/c2/retarget.json").read_text())
+        for side in "LR":
+            self.assertLess(rt["dir_deg"][f"DEF-thigh.{side}"]["mean_deg"], 8.0, rt["dir_deg"])
+            self.assertLess(rt["dir_deg"][f"DEF-shin.{side}"]["mean_deg"], 10.0, rt["dir_deg"])
+        self.assertEqual(0, rt["foot_contact"]["frames_below_floor"], rt["foot_contact"])
 
     def test_human_only_bones_go_when_the_source_has_no_counterpart(self):
         """Human-only bones with no source counterpart are removed.
@@ -261,6 +289,43 @@ class RigMockTests(unittest.TestCase):
         self.assertTrue(out.exists())
         rep = out.read_text()
         self.assertIn("bones 2", rep)
+
+
+@requires_blender
+class SplitCharacterTests(unittest.TestCase):
+    """Characters as they really arrive: hands as a separate mesh, skin under the clothes deleted, a sword in the hand.
+
+    0.3.1 은 손이 따로인 메시를 '들고 있는 소품'으로 봤고(손이 몸 크기·자리 계산에서 빠짐), 살을 지운 껍질은 속이 빈 것으로 읽어
+    척추·팔을 껍질 벽으로 끌어냈다. 자산은 저장소의 CC0 캐릭터를 그 모양으로 고쳐 쓴다(tests/_variants.py)."""
+    ASSET = ROOT / "tests/assets/quaternius_adventurer.glb"
+
+    def rig(self, **how):
+        if not self.ASSET.exists():
+            self.skipTest("CC0 자산 없음")
+        os.environ["BW_BACKEND"] = "mock"
+        with tempfile.TemporaryDirectory(prefix="bw-test-") as d, patch.dict(os.environ, {"BW_NO_RENDER": "1"}):
+            d = Path(d)
+            pipeline.rig(d, str(variant(self.ASSET, d / "split.glb", **how)), "humanoid", run_id="s", quiet=True, no_judge=True, from_skeleton=True)
+            read = lambda n: json.loads((d / "runs/s" / n).read_text())["stats"]
+            held = [n for n, a in read("analysis.json")["import"]["attachments"].items() if a["role"] == "held"]
+            return held, read("rig_stats.json"), json.loads((d / "runs/s/state.json").read_text())["status"]
+
+    def test_separate_hands_are_hands_and_a_sword_is_a_prop(self):
+        held, st, status = self.rig(hands=True, sword=True)
+        self.assertEqual(1, len(held), held)
+        self.assertTrue(held[0].startswith("Sword"), held)
+        self.assertEqual("ok", status, st)
+
+    def test_deleted_skin_does_not_push_bones_out_of_the_body(self):
+        """An open shell (skin under the clothes deleted) keeps its bones inside the body.
+
+        허리·위팔·허벅지·목·발의 살이 없다: 0.3.1 은 척추와 위팔 본 4개가 몸 밖으로 나가 게이트에서 실패했다"""
+        held, st, status = self.rig(hands=True, drop=("Abdomen", "UpperArm", "UpperLeg", "Neck", "Foot"))
+        self.assertEqual([], held)
+        self.assertGreater(st["hollow_cells_filled"], 100, st)
+        self.assertEqual(0, st["deform_outside_mesh"], st.get("deform_outside_mesh_bones"))
+        self.assertEqual("auto_proxy", st["weight_method"], st)
+        self.assertEqual("ok", status, st)
 
 
 class BenchMappingTests(unittest.TestCase):
