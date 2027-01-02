@@ -5,8 +5,13 @@ All notable changes to this project. Numbers are measured against the original a
 
 ## [Unreleased]
 
-Proposed next version: **0.3.2** — fixes only: no new command or flag, and no `bw bench` number moves.
+Proposed next version: **0.3.3** — nothing yet.
 See `docs/RELEASING.md` for the release steps.
+
+## [0.3.2] - 2027-01-02
+
+Fixes for real motion capture and for characters made of separate or cut-away meshes. No new command or flag, and no
+`bw bench` number moves.
 
 ### Fixed
 - **Legs in `bw motion` follow the clip.** The knee now points where the clip's knee points, and the body height comes
@@ -610,7 +615,8 @@ Summary: humanoid and quadruped Rigify presets, rejection gate, `--from-skeleton
   path. The arm chain starts inside the chest, so automatic weights give chest vertices to the arm.
 - `bpy_scripts/` is GPL-3.0-or-later; the rest is MIT.
 
-[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/choisam4u-creator/bonewright/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/choisam4u-creator/bonewright/compare/4aecff11bae5c43afe631d43f8515f1db8f21187...v0.3.1
 [0.3.0]: https://github.com/choisam4u-creator/bonewright/compare/v0.2.0...4aecff11bae5c43afe631d43f8515f1db8f21187
 [0.2.0]: https://github.com/choisam4u-creator/bonewright/releases/tag/v0.2.0
