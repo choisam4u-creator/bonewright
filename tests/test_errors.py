@@ -1457,6 +1457,18 @@ class LyingOnHumanTests(unittest.TestCase):
                     (Path(d) / name).write_text(body, encoding="utf-8")
                     self.assertEqual(want, bvh_lying(str(Path(d) / name)), (bvh, name))
 
+    def test_t_pose_with_hands_above_the_neck_is_not_lying(self):
+        """A human T-pose with the wrists above the base of the neck is not read as four-legged.
+
+        CMU 모캡의 쉬는 자세(T 자세, 손목이 목 밑동보다 조금 높다): 앞 축으로 보면 골반·손·발이 모두 같은 높이라
+        사람 걷기·검술 클립이 전부 "네 발(누운 몸)" 경고를 받았다(0.3.1, CMU 02_01·02_08·05_02)."""
+        from bonewright.retarget import bvh_lying
+        from examples.rig_sample import WAVE_JOINTS, write_bvh
+        joints = [(up, name, (off[0], 0.40, 0) if name.endswith("Shoulder") else off, end) for up, name, off, end in WAVE_JOINTS]
+        with tempfile.TemporaryDirectory() as d:
+            bvh = write_bvh(Path(d) / "t_pose.bvh", joints, 2, lambda f: ((0, 0.95, 0), {}))
+            self.assertFalse(bvh_lying(str(bvh)))
+
 
 class MapFileShapeTests(unittest.TestCase):
     """A `--map` file that is not JSON or not {"BVH bone": "rig bone"} says what to write, not just an example.

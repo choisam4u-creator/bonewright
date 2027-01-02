@@ -230,6 +230,74 @@ if LEGS in ("ik", "auto"):
         if ffk not in M:
             M[ffk] = Matrix.Identity(3)
 
+# 사람 다리의 높이 기준: 첫 프레임 엉덩이 높이로 비율을 잡으면 **클립이 어떤 자세로 시작하느냐**에 따라 몸 높이가 달라진다.
+# 웅크리고 시작하는 검술 클립은 첫 프레임에 우리 캐릭터가 다리를 쭉 펴고 섰다(무릎 방향 오차 18°).
+# 그래서 두 뼈대의 **허벅지+정강이 길이**로 비율을 정하고, 몸통은 고관절→발목이 소스와 같은 모양이 되는 높이에 놓는다.
+# 거의 편 다리는 길이가 2%만 달라도 무릎이 15° 어긋나므로, 발끝이 아니라 발목까지를 맞추고 발끝은 높이만 바닥에 맞춘다
+LEG_FIT = None
+if hips_ref is not None and not any(t.startswith("front_") for t in mapping.values()):
+    _inv = {t: s for s, t in mapping.items()}
+    _fit = []
+    for side in ("L", "R"):
+        names = [_inv.get(f"{n}_fk.{side}") for n in ("thigh", "shin", "foot")]
+        ours = [f"DEF-{n}.{side}" for n in ("thigh", "shin", "foot")]
+        if None in names or any(n not in rig.data.bones for n in ours): continue
+        ps_ = [(Ws @ src.data.bones[n].matrix_local).translation for n in names]
+        pt_ = [Wt @ rig.data.bones[n].head_local for n in ours]
+        leg_s, leg_t = ((q[0] - q[1]).length + (q[1] - q[2]).length for q in (ps_, pt_))
+        if min(leg_s, leg_t) > 1e-6: _fit.append({"side": side, "names": names, "k": leg_t / leg_s, "hip": pt_[0], "ankle": pt_[2], "leg": leg_s})
+    if len(_fit) == 2:
+        k = (_fit[0]["k"] + _fit[1]["k"]) / 2
+        LEG_FIT = {"legs": {x["names"][2]: x for x in _fit}, "hip_off": (_fit[0]["hip"] + _fit[1]["hip"]) / 2 - torso_rest_w}
+FOOT_LEVEL = {}   # foot_fk → 발 방향 보정(라디안). 검증도 같은 값으로 잰다
+
+
+def _pitch(v):
+    return __import__("math").asin(max(-1.0, min(1.0, v.normalized().z)))
+
+
+if LEG_FIT:
+    seen = {n: [] for n in LEG_FIT["legs"]}   # 발마다 (발끝 높이, 발목이 발끝보다 얼마나 높은가, 발등 기울기)
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); bpy.context.view_layer.update()
+        for s_foot in seen:
+            c_ = dir_child(s_foot)
+            toe_ = (Ws @ src.pose.bones[c_].matrix).translation if c_ else Ws @ src.pose.bones[s_foot].tail
+            ank_ = (Ws @ src.pose.bones[s_foot].matrix).translation
+            seen[s_foot].append((toe_.z, ank_.z - toe_.z, _pitch(toe_ - ank_)))
+    # 바닥은 클립에서 가장 낮은 한 프레임이 아니라 '프레임마다 더 낮은 발' 의 아래쪽 20% 값이다. 발끝으로 차고 나가는 한 순간을
+    # 바닥으로 잡으면 나머지 시간 내내 몸이 떠 있다(CMU 02_01 걷기 2.3cm). 계단처럼 진짜 낮은 곳은 다리 길이의 3% 까지만 봐준다
+    lows = sorted(min(z) for z in zip(*[[q[0] for q in v] for v in seen.values()]))
+    LEG_FIT["floor"] = min(lows[len(lows) // 5], lows[0] + 0.03 * _fit[0]["leg"])
+    drops, ankles = [], []
+    for s_foot, x in LEG_FIT["legs"].items():
+        # 디딘 프레임 = 그 발의 발끝이 가장 낮은 1/4. 중앙값을 쓰므로 뒤꿈치를 든 몇 프레임에는 안 흔들린다
+        low = sorted(seen[s_foot])[:max(1, len(seen[s_foot]) // 4)]
+        mid_ = lambda i: sorted(q[i] for q in low)[len(low) // 2]
+        drops.append(mid_(1)); ankles.append(x["ankle"].z)
+        # 발은 방향을 그대로 베끼면 안 된다: 발목→발볼 본의 기울기는 뼈대마다 다르다(CMU 14°, mannequiny 31°). 그대로 맞추면
+        # 평평하게 디딘 발이 우리 쪽에서는 발끝을 든 채 선다 → '디딘 발의 기울기'끼리 맞추고 거기서 벗어난 만큼만 옮긴다
+        t_, side = f"foot_fk.{x['side']}", x["side"]
+        b_ = rig.data.bones[f"DEF-foot.{side}"]
+        tilt = _pitch(Wt3 @ (b_.tail_local - b_.head_local)) - mid_(2)
+        ds_ = rest_joint_dir(s_foot, dir_child(s_foot))
+        lateral = ds_.cross(Vector((0, 0, 1)))
+        if t_ in M and lateral.length > 1e-3:
+            FOOT_LEVEL[t_] = Matrix.Rotation(tilt, 3, lateral.normalized())
+            M[t_] = FOOT_LEVEL[t_] @ M[t_]
+    LEG_FIT["lift"] = sum(ankles) / 2 - sum(drops) / 2 * k   # 평평하게 디딘 발에서 두 발목 높이가 만나게
+
+# 무릎 방향: 발 IK 는 발끝 자리만 맞추고 무릎이 어느 쪽을 보는지는 정하지 않는다 — 발목은 mm 로 맞는데 무릎은 12cm 안쪽에 있었다
+# (CMU 02_08 검술 → mannequiny). Rigify 의 폴 컨트롤을 켜고 소스 무릎이 있는 쪽에 둔다
+KNEE = {}
+if LEG_FIT:
+    for par, fik, s_foot, s_shin, dfoot, dhip, s_hip, *_ in IK_LEGS:
+        pole = par.replace("thigh_parent", "thigh_ik_target")
+        if pole in rig.pose.bones and "pole_vector" in rig.pose.bones[par] and s_shin and s_foot:
+            rig.pose.bones[par]["pole_vector"] = True
+            if "pole_parent" in rig.pose.bones[par]: rig.pose.bones[par]["pole_parent"] = 0
+            KNEE[par] = (pole, s_shin, s_foot, rest_rot(src.pose.bones[s_hip], Ws3).inverted())
+
 # 검증 짝. dir: BVH 관절 s 의 자식 중 매핑된 것(없으면 유일한 자식) ↔ 우리 DEF 본. end: 손발
 DEF_OF = {"upper_arm_fk": "DEF-upper_arm", "forearm_fk": "DEF-forearm", "hand_fk": "DEF-hand",
           "thigh_fk": "DEF-thigh", "shin_fk": "DEF-shin", "foot_fk": "DEF-foot",
@@ -278,7 +346,7 @@ if IK_LEGS:
             fik, s_end, c_end = leg[1], leg[8], leg[9]
             z = (Ws @ src.pose.bones[c_end].matrix).translation.z if c_end else (Ws @ src.pose.bones[s_end].tail).z
             src_floor[fik] = min(src_floor.get(fik, z), z)
-    lo = min(src_floor.values()); src_floor = {kk: lo for kk in src_floor}   # 네 발 공통 바닥
+    lo = LEG_FIT["floor"] if LEG_FIT else min(src_floor.values()); src_floor = {kk: lo for kk in src_floor}   # 네 발 공통 바닥
 
 for f in range(f0, f1 + 1):
     sc.frame_set(f)
@@ -291,7 +359,11 @@ for f in range(f0, f1 + 1):
         newM = Rt.to_4x4(); newM.translation = pt.matrix.translation
         if t == "torso" and hips_ref is not None:
             dp = ((Ws @ ps.matrix).translation - hips_ref) * k
-            newM.translation = Wt.inverted() @ (torso_rest_w + dp)
+            spot = torso_rest_w + dp
+            if LEG_FIT:   # 골반이 기운 만큼 몸통→고관절 벡터도 돌린다
+                hip_z = sum((Ws @ src.pose.bones[x["names"][0]].matrix).translation.z for x in LEG_FIT["legs"].values()) / 2
+                spot.z = (hip_z - LEG_FIT["floor"]) * k + LEG_FIT["lift"] - (delta @ LEG_FIT["hip_off"]).z
+            newM.translation = Wt.inverted() @ spot
         pt.matrix = newM
         bpy.context.view_layer.update()
         pt.keyframe_insert("rotation_quaternion", frame=f)
@@ -303,18 +375,42 @@ for f in range(f0, f1 + 1):
         # z 는 바닥 기준: 소스 발끝의 클립 최저점을 바닥으로 보고(본이 발끝을 지나쳐 바닥 아래로 그려진 리그가 있다) 키 비로 줄인다
         hip_t = (Wt @ rig.pose.bones[dhip].matrix).translation
         hip_s = (Ws @ src.pose.bones[s_hip].matrix).translation
-        P = hip_t + (p_s - hip_s) * k_leg
-        if A.get("ik_ground", True): P.z = max(0.0, (p_s.z - src_floor.get(fik, 0.0)) * k)   # 바닥(z=0) 아래로는 안 내린다
         ffk = fik.replace("_ik.", "_fk.")
         D = (pose_rot(ps, Ws3) @ rest_rot(ps, Ws3).inverted()) @ M.get(ffk, Matrix.Identity(3))
+        fit = LEG_FIT["legs"].get(s_foot) if LEG_FIT else None
+        if fit:   # 발목을 '고관절 기준 상대 위치 × 다리 비'에 두고, 거기서 우리 발 모양만큼 나간 곳이 발끝이다
+            ank_s = (Ws @ src.pose.bones[s_foot].matrix).translation
+            P = hip_t + (ank_s - hip_s) * k + D @ (anchor_rest - fit["ankle"])
+        else:
+            P = hip_t + (p_s - hip_s) * k_leg
+        # 바닥(z=0) 아래로는 안 내린다. 사람 발은 발볼 관절이 발바닥 두께만큼 떠 있어야 밑창이 바닥에 닿는다
+        if A.get("ik_ground", True): P.z = (anchor_rest.z if fit else 0.0) + max(0.0, (p_s.z - src_floor.get(fik, 0.0)) * k)
         pik = rig.pose.bones[fik]
         ik_rest_w = Wt @ pik.bone.matrix_local
         new_w = Matrix.Translation(P) @ D.to_4x4() @ Matrix.Translation(-anchor_rest) @ ik_rest_w
         pik.matrix = Wt.inverted() @ new_w
         bpy.context.view_layer.update()
         pik.keyframe_insert("location", frame=f); pik.keyframe_insert("rotation_quaternion", frame=f)
+        if par in KNEE:   # 무릎: 소스의 고관절→발목 선에서 무릎이 튀어나온 쪽으로 폴 컨트롤을 둔다
+            pole, s_knee, s_ank, thigh_rest = KNEE[par]
+            knee, ank = (Ws @ src.pose.bones[s_knee].matrix).translation, (Ws @ src.pose.bones[s_ank].matrix).translation
+            line = (ank - hip_s).normalized()
+            off = (knee - hip_s) - line * (knee - hip_s).dot(line)
+            # 다리를 거의 편 프레임은 튀어나온 쪽이 프레임마다 뒤집힌다 → 허벅지가 돈 만큼 돌린 '앞'을 조금 섞어 잡아 준다
+            fwd = (pose_rot(src.pose.bones[s_hip], Ws3) @ thigh_rest) @ Vector((0, -1, 0))
+            off += (fwd - line * fwd.dot(line)) * (ank - hip_s).length * 0.05
+            if off.length > 1e-6:
+                pp = rig.pose.bones[pole]; pm = (Wt @ pp.matrix).copy()
+                pm.translation = (hip_t + P) / 2 + off.normalized() * (hip_t - P).length
+                pp.matrix = Wt.inverted() @ pm
+                pp.keyframe_insert("location", frame=f)
+                bpy.context.view_layer.update()
     for s, (c, d) in DIR.items():
-        dir_err[d].append(joint_dir(s, c).angle(def_dir(d)))
+        want = joint_dir(s, c)
+        if mapping[s] in FOOT_LEVEL:   # 발은 기울기를 맞춰 옮기므로 맞춘 방향과 견준다
+            ps = src.pose.bones[s]
+            want = pose_rot(ps, Ws3) @ rest_rot(ps, Ws3).inverted() @ FOOT_LEVEL[mapping[s]] @ rest_joint_dir(s, c)
+        dir_err[d].append(want.angle(def_dir(d)))
     # 롤 검증(손·발): 쉬는 자세의 기준 틀 x 축을 델타로 돌린 것과 지금 본의 x 축(같은 규칙의 틀) 차이 — 방향은 이미 같으니 남는 건 비틀림
     for s, (c, d) in DIR.items():
         if not (d.startswith("DEF-hand") or d.startswith("DEF-foot")): continue
@@ -384,7 +480,12 @@ if A.get("render_frames"):
             cyl = bpy.context.active_object; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); cyl.data.materials.append(red)
             cl = cyl.constraints.new("COPY_LOCATION"); cl.target = src; cl.subtarget = b.name; cl.head_tail = 0.0
             st = cyl.constraints.new("STRETCH_TO"); st.target = src; st.subtarget = c.name; st.head_tail = 0.0; st.rest_length = 1.0; st.volume = "NO_VOLUME"
-    src.location.x += 0.9 * H; src.scale = (k, k, k)   # 키 비율을 맞춰 옆에 세운다
+    # 키 비율을 맞춰 옆에 세운다. 모캡은 원점에서 시작하지 않으므로(CMU 02_01 은 몇 m 밖) 첫 프레임 엉덩이를 우리 몸 옆에, 바닥을 바닥에 맞춘다.
+    # 그대로 두면 빨간 뼈대가 바닥 아래로 내려가거나 화면 밖으로 나가 견줄 수가 없었다
+    src.location.x += 0.9 * H; src.scale = (k, k, k)
+    if hips_ref is not None and torso_rest_w is not None:
+        src.location.x += torso_rest_w.x - hips_ref.x * k; src.location.y += torso_rest_w.y - hips_ref.y * k
+    if src_toe_xy and src_foot_z: src.location.z -= min(src_foot_z)
     sc.frame_set(f0); bpy.context.view_layer.update()
     center = (Wt @ torso.matrix).translation.copy() if torso is not None else Vector((0, 0, H / 2))
     center.z = H / 2

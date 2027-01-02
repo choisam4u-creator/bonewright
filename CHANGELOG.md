@@ -5,8 +5,27 @@ All notable changes to this project. Numbers are measured against the original a
 
 ## [Unreleased]
 
-Proposed next version: **0.3.2** — nothing yet.
+Proposed next version: **0.3.2** — fixes only: no new command or flag, and no `bw bench` number moves.
 See `docs/RELEASING.md` for the release steps.
+
+### Fixed
+- **Legs in `bw motion` follow the clip.** The knee now points where the clip's knee points, and the body height comes
+  from the ratio of leg lengths instead of the hip height in the clip's first frame, so a clip that starts crouched no
+  longer plays on straight legs with the feet in the floor. Mean thigh direction error on five real clips went from
+  13–23° to 2–5°, shins from 12–23° to 3–6° (table in `docs/GUIDE.md`). Planted feet stand flat and the floor no longer
+  comes from a single lowest frame. Four-legged retargeting is unchanged.
+- Human mocap whose rest pose holds the wrists above the base of the neck (CMU) no longer gets the "four-legged (lying
+  body)" warning.
+- **Hands or gloves that are a separate mesh count as hands.** They were read as a held prop, left out of the body's
+  size and, when automatic weights missed a vertex, bound rigidly to one bone. A prop now has to reach well past the
+  hand; swords, tridents and staffs still count.
+- **Characters with the skin under their clothes deleted rig properly.** Such an open shell stayed hollow after the
+  voxel remesh, so the middle of the body read as "outside": spine and arm bones were dragged to the shell wall, the
+  weight proxy failed and the gate reported bones outside the mesh. The hollow is now filled by winding number. The CC0
+  Adventurer with waist, upper arms, thighs, neck and feet removed went from 4 bones outside and `needs_review` to 0
+  and `ok`; seven intact characters give the same result as before.
+- The red source skeleton in `bw motion` pictures stands beside the character on the same floor. Mocap that does not
+  start at the origin put it under the floor or out of the picture.
 
 ## [0.3.1] - 2026-12-27
 

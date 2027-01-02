@@ -313,7 +313,7 @@ skeletons whose arm weights leak through the gap between the ribs. Both are exac
 Three bugs surfaced on the way, all found by the new assets. A **held prop** — a trident, a weapon, a carrot — ships
 as its own skinned mesh and was being merged into the body, moving the centre line by 2.5 m; a mesh whose weight is
 over 90% on hand and finger bones is now treated as held, kept in the skinning and dropped from every size and centre
-measurement. **Left-right repair** now fires whenever the source rig is symmetric, since any asymmetry left in ours is
+measurement (since 0.3.2 only if it reaches well past the hand: a separate **hand or glove mesh** is part of the body). **Left-right repair** now fires whenever the source rig is symmetric, since any asymmetry left in ours is
 then ours to fix, and it averages the two sides instead of copying one onto the other — copying pushed the repaired
 side out through the mesh on a slightly asymmetric model. And **source symmetry is measured about the source rig's own
 centre line**, not about x=0: an armature sitting 2 cm off the mesh centre was reporting that offset as 4 cm of
@@ -627,21 +627,36 @@ axis on which the head sits above the feet; with no recognisable head or feet it
   in front of the hips, front paws on the floor) on a human rig — the front legs would drive the arms and the tail is
   dropped, so `bw motion` says so with the same command on your latest four-legged rig or with the hand wave.
 - **Legs (`--legs auto`, default):** legs whose source chain ends at a foot tip are driven by Rigify's foot IK: the
-  tip follows the BVH tip relative to the hip, scaled by the leg-length ratio, with the clip's lowest foot point taken
-  as the floor. Legs whose source chain stops at the wrist (the Quaternius wolf's front legs — the paw is a detached
+  ankle follows the BVH ankle relative to the hip, scaled by the leg-length ratio, and the knee points where the BVH
+  knee points (Rigify's pole control). The floor is where the clip's lower foot usually is, and a foot that stands flat
+  in the clip stands flat here even if the two skeletons draw the ankle-to-ball bone at different slopes. Four-legged
+  clips follow the foot tip instead, with the lowest foot point as the floor. Legs whose source chain stops at the wrist (the Quaternius wolf's front legs — the paw is a detached
   IK bone) stay FK. `--legs fk` transfers rotations only.
-- Root motion goes to `torso`, scaled by the hip-height ratio. `--bvh-up z` reads BVH files written by Blender itself.
+- Root motion goes to `torso`, scaled by the ratio of thigh + shin lengths, so a clip that starts crouched plays at
+  the same height as one that starts standing. Four-legged rigs use the hip-height ratio. `--bvh-up z` reads BVH files written by Blender itself.
 
 Measured (`BW_BACKEND=mock`, 0 tokens):
 
 | Clip → rig | Hands vs BVH (hip-relative) | Feet: lowest toe / floor · slide during BVH stance | Edge stretch |
 |---|---|---|---|
-| kimodo walk+wave → mannequiny T rest | 12.0 / 14.1 cm | −0.4 cm · 9.9 cm (BVH itself 8.6) | max 4.8× (a few 2–20 mm edges) |
+| kimodo walk+wave → mannequiny T rest (0.3.2) | 10.9 / 13.1 cm | +2.8 cm · 10.4 cm (BVH itself 8.7) | max 6.5× (a few 2–20 mm edges) |
 | same → mannequiny **A-pose rest** | 10.6 / 11.9 cm | −0.9 cm · 9.7 cm | max 3.8× |
-| same → Quaternius Adventurer | 13.8 / 13.1 cm | +4.1 cm (FK) | max 2.9× |
+| same → Quaternius Adventurer (0.3.2) | 15.2 / 15.2 cm | +2.8 cm · 11.9 cm | max 5.0× |
 | Quaternius wolf Walk → our wolf rig | — | 0.05 cm · 0.7 cm (BVH 0.8) | max 2.6× |
 | Quaternius wolf Gallop → our wolf rig | — | 0.0 cm · — | max 2.6× |
-| CMU mocap 02_01 walk (120 fps, non-metric units, zero-length hand joints) → mannequiny | 14.9 / 17.9 cm | −0.6 cm · 76.6 cm over 344 frames (BVH 76.5) | max 3.6× |
+| CMU mocap 02_01 walk (120 fps, non-metric units, zero-length hand joints) → mannequiny (0.3.2) | 13.4 / 15.3 cm | +2.4 cm · 69.5 cm over 344 frames (BVH 73.0) | max 2.0× |
+
+The toe height is that of the ball-of-foot joint, which sits a sole's thickness above the floor.
+
+Leg direction error against the clip, before and after 0.3.2 (same rigs, thigh · shin, mean of both sides):
+
+| Clip → rig | 0.3.1 | 0.3.2 |
+|---|---|---|
+| CMU 02_01 walk → mannequiny | 13.1° · 12.7° | 4.0° · 6.2° |
+| CMU 02_08 sword (starts crouched, one second) → mannequiny | 18.5° · 18° | 3.3° · 5.9° |
+| CMU 05_02 dance (one second) → mannequiny | 18.7° · 16.4° | 5.0° · 4.4° |
+| CMU 88_06 acrobatics (one second) → mannequiny | 23.1° · 21.9° | 3.7° · 5.0° |
+| kimodo walk+wave → Quaternius Adventurer | 22.0° · 22.6° | 2.5° · 3.3° |
 
 Hand position error is bounded by proportion differences between the BVH skeleton and the character, not by the
 transfer. Every run renders four frames next to the BVH skeleton drawn in red; the wolf walk was also compared frame

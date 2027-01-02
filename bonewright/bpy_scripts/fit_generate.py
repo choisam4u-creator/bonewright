@@ -2,6 +2,7 @@
 import bpy, re
 from mathutils import Vector, Matrix
 from _common import args, done
+from _winding import Winding, fill_cells, hollow_cells
 A = args()
 bpy.ops.wm.open_mainfile(filepath=A["blend"])
 bpy.ops.preferences.addon_enable(module="rigify")
@@ -14,17 +15,33 @@ preset = A.get("preset", "humanoid")
 # 판정 기준면: 원본 메시는 옷·신발·머리가 겹친 여러 껍질이고 목·소매에 구멍이 뚫려 있어 안/밖 판정이 둘 다 틀린다
 # (법선 방식은 몸 안의 점을 밖으로, 광선 방식은 구멍으로 새어 밖으로 읽는다 — 둘 다 실측으로 확인).
 # 복셀 리메시로 구멍을 메운 "부피 메시"를 한 번 만들어 그것으로만 판정한다.
-bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active = obj
-bpy.ops.object.duplicate(); vol = bpy.context.active_object; vol.name = "bw_volume"
-_vm = vol.modifiers.new("remesh", "REMESH"); _vm.mode = "VOXEL"; _vm.voxel_size = max(0.004, A["landmarks"]["height"] / 150); volume_voxel = round(_vm.voxel_size, 4)
-bpy.ops.object.modifier_apply(modifier="remesh")
-vinv = vol.matrix_world.inverted()
+# 구멍이 커서 복셀로도 안 메워지는 껍질(옷에 가린 살을 지운 캐릭터)은 속이 빈 채로 남아 몸 한가운데가 '밖'이 된다
+# → '밖'이라고 나온 점은 둘러싼 입체각으로 한 번 더 묻는다(_winding.py). 닫힌 메시에서는 두 판정이 같다.
+def _remeshed(name, voxel, cells=(), cell=0.0):
+    """원본을 복제해 (빈 속을 채우고) 복셀 리메시로 한 덩어리를 만든다"""
+    bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.duplicate(); v = bpy.context.active_object; v.name = name
+    fill_cells(v, cells, cell)
+    m = v.modifiers.new("remesh", "REMESH"); m.mode = "VOXEL"; m.voxel_size = voxel
+    bpy.ops.object.modifier_apply(modifier="remesh")
+    return v
+def _make_volume():
+    voxel = max(0.004, A["landmarks"]["height"] / 150)
+    v = _remeshed("bw_volume", voxel); w = Winding(obj); inv = v.matrix_world.inverted()
+    def solid(p):
+        ok, loc, nrm, _ = v.closest_point_on_mesh(inv @ Vector(p))
+        return not ok or (inv @ Vector(p) - loc).dot(nrm) <= 0.0
+    cells, cell = hollow_cells(w, solid, A["landmarks"]["height"])
+    if cells:
+        bpy.data.objects.remove(v); v = _remeshed("bw_volume", voxel, cells, cell)
+    return v, v.matrix_world.inverted(), round(voxel, 4), w, (cells, cell)
+vol, vinv, volume_voxel, winding, hollow = _make_volume()
 def is_inside(p, margin=0.0):
-    """부피 메시 기준: 가장 가까운 면의 법선 방향으로 margin 보다 더 나가 있으면 밖."""
+    """부피 메시 기준: 가장 가까운 면의 법선 방향으로 margin 보다 더 나가 있으면 밖. 단 껍질이 반 넘게 감싼 점은 안."""
     ok, loc, nrm, _ = vol.closest_point_on_mesh(vinv @ p)
     if not ok: return True
     d = (p - (vol.matrix_world @ loc)).dot((vol.matrix_world.to_3x3() @ nrm).normalized())
-    return d <= margin
+    return d <= margin or winding.inside(p)
 
 GENERIC = preset == "generic"
 # 보고용 기본값. 일반 리그 경로에서는 아래 사람·개과 전용 보정이 통째로 건너뛴다
@@ -424,10 +441,7 @@ else:
             bpy.ops.object.mode_set(mode="POSE"); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode="OBJECT")
             # 안/밖 판정용 부피 메시는 옛 자세로 만든 것이라 다시 만든다
             bpy.data.objects.remove(vol)
-            bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active = obj
-            bpy.ops.object.duplicate(); vol = bpy.context.active_object; vol.name = "bw_volume"
-            _vm = vol.modifiers.new("remesh", "REMESH"); _vm.mode = "VOXEL"; _vm.voxel_size = max(0.004, A["landmarks"]["height"] / 150)
-            bpy.ops.object.modifier_apply(modifier="remesh"); vinv = vol.matrix_world.inverted()
+            vol, vinv, volume_voxel, winding, hollow = _make_volume()
             bpy.ops.object.select_all(action="DESELECT"); meta.select_set(True); bpy.context.view_layer.objects.active = meta
             rest_pose["applied"] = True
 
@@ -493,10 +507,7 @@ else:
         # Bone Heat 실패(게임 메시는 머리·몸·옷·가방이 따로 겹쳐 있어 자주 실패한다) → 복셀 리메시 대리 메시(한 덩어리 닫힌 표면)에서
         # 자동 가중치를 풀고 원본 정점으로 전송한다(가장 가까운 면 보간). 리깅 도구들이 쓰는 표준 우회법
         clear_groups()
-        bpy.ops.object.select_all(action="DESELECT"); obj.select_set(True); bpy.context.view_layer.objects.active = obj
-        bpy.ops.object.duplicate(); proxy = bpy.context.active_object; proxy.name = "bw_proxy"
-        rm = proxy.modifiers.new("remesh", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = max(0.005, A["landmarks"]["height"] / 90)
-        bpy.ops.object.modifier_apply(modifier="remesh")
+        proxy = _remeshed("bw_proxy", max(0.005, A["landmarks"]["height"] / 90), *hollow)
         bpy.ops.object.select_all(action="DESELECT"); proxy.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
         bpy.ops.object.parent_set(type="ARMATURE_AUTO")
         pvg = {g.index: g.name for g in proxy.vertex_groups}
@@ -781,7 +792,7 @@ pairs = [(b.name, b.name[:-1] + "R") for b in rig.data.bones if b.use_deform and
 asym = [round(((rig.data.bones[l].head_local * Vector((-1, 1, 1))) - rig.data.bones[r].head_local).length, 4) for l, r in pairs]
 worst_sym = pairs[asym.index(max(asym))][0] if asym else None   # 어느 본이 제일 어긋났는지 남긴다(진단용)
 stats = {"generic_source_bones": (sum(1 for v in A["source_joints"].values() if v.get("deform") is not False) if GENERIC else None), "metarig_bones": len(meta.data.bones), "rig_bones": len(rig.data.bones), "deform_bones": sum(1 for b in rig.data.bones if b.use_deform),
-         "weight_method": weight_method, "auto_unweighted": auto_unweighted, "proxy_unweighted": proxy_unweighted, "transfer_unweighted": transfer_unweighted, "height": A["landmarks"]["height"], "moved_bones": moved, "removed_face_bones": removed_face, "removed_extra_bones": removed_breast, "clamped_targets": sorted(set(clamped)), "fixed_zero_length": fixed, "bent_joints": bent, "axis_snapped": axis_snapped, "propagated_bones": len(propagated), "finger_scale": finger_scale, "snapped_inside": len(snapped_inside), "rejoined": rejoined, "pinned": sorted(PINNED), "pin_applied": pin_applied, "volume_voxel": volume_voxel, "snapped_inside_bones": snapped_inside[:12], "resymmetrized": resymmetrized[:12], "unweighted_verts": unweighted, "filled_unweighted": filled_unweighted, "filled_from_neighbor": filled_from_neighbor, "rigid_islands_bound": rigid_bound,
+         "weight_method": weight_method, "auto_unweighted": auto_unweighted, "proxy_unweighted": proxy_unweighted, "transfer_unweighted": transfer_unweighted, "height": A["landmarks"]["height"], "moved_bones": moved, "removed_face_bones": removed_face, "removed_extra_bones": removed_breast, "clamped_targets": sorted(set(clamped)), "fixed_zero_length": fixed, "bent_joints": bent, "axis_snapped": axis_snapped, "propagated_bones": len(propagated), "finger_scale": finger_scale, "snapped_inside": len(snapped_inside), "rejoined": rejoined, "pinned": sorted(PINNED), "pin_applied": pin_applied, "volume_voxel": volume_voxel, "hollow_cells_filled": len(hollow[0]), "snapped_inside_bones": snapped_inside[:12], "resymmetrized": resymmetrized[:12], "unweighted_verts": unweighted, "filled_unweighted": filled_unweighted, "filled_from_neighbor": filled_from_neighbor, "rigid_islands_bound": rigid_bound,
          "max_influences": max_influences, "max_influences_before": max_inf_before, "trimmed_verts": trimmed_verts, "trimmed_weights": trimmed_weights, "far_trimmed_verts": far_trimmed_verts, "far_trimmed_weights": far_trimmed_weights, "cross_trimmed_verts": cross_trimmed_verts, "cross_trimmed_weights": cross_trimmed_weights, "cross_detour": cross_detour, "weight_sum_min": round(min(sums), 4), "weight_sum_max": round(max(sums), 4),
          "weight_leak_arm_torso": leak_arm, "weight_leak_torso_verts": torso_verts, "weight_far_dominant": far_dom, "bones_outside_bbox": outside[:20], "deform_outside_mesh": len(deform_outside_mesh), "dropped_source_groups": len(dropped_groups), "rest_pose": rest_pose, "finger_bones_skipped": finger_bones_skipped, "deform_outside_mesh_bones": deform_outside_mesh[:12], "deform_gap_mesh": len(deform_gap_mesh), "deform_gap_mesh_bones": deform_gap_mesh[:12], "symmetry_pairs": len(pairs), "symmetry_max_error": max(asym) if asym else 0, "symmetry_worst": worst_sym}
 bpy.data.objects.remove(vol)   # 판정용 부피 메시는 저장하지 않는다
